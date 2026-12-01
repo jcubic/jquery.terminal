@@ -28,9 +28,14 @@ function get(url, query) {
         }
     };
 
-    if (argv.auth) {
-        const [user, pass] = argv.auth.split(':');
+    const auth = process.env.GITHUB_AUTH || argv.auth;
+    const token = process.env.GITHUB_TOKEN || argv.t;
+
+    if (auth) {
+        const [user, pass] = auth.split(':');
         options.headers.Authorization = `Basic ${Buffer.from(`${user}:${pass}`).toString('base64')}`;
+    } else if (token) {
+        options.headers.Authorization = `token ${token}`;
     }
 
     const queryString = new URLSearchParams(query).toString();
