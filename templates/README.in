@@ -161,7 +161,7 @@ but it's not refreshed as fast as rawgit was, because it's CDN and need to be pr
 
 #### Keyboard key polyfill
 
-**NOTE:** From version 1.0.0 if you want to support old browsers then you'll need to use [key event property polyfill](https://rawgit.com/inexorabletash/polyfill/master/keyboard.js). You can check the support for it on [can I use](https://caniuse.com/#feat=keyboardevent-key).
+**NOTE:** From version 1.0.0 if you want to support old browsers then you'll need to use [key event property polyfill](https://cdn.jsdelivr.net/gh/inexorabletash/polyfill@master/keyboard.js). You can check the support for it on [can I use](https://caniuse.com/#feat=keyboardevent-key).
 
 ```html
 <script src="https://unpkg.com/js-polyfills/keyboard.js"></script>
@@ -317,7 +317,7 @@ More examples [here](http://terminal.jcubic.pl/examples.php). You can also check
 If you want to start with jQuery Terminal you can look at those tutorials:
 
 * [How to create interactive terminal like website?](https://itnext.io/how-to-create-interactive-terminal-like-website-888bb0972288) (beginner level)
-* [How to Create an Interactive Terminal-Based Portfolio](https://www.freecodecamp.org/news/how-to-create-interactive-terminal-based-portfolio/) (intermediate level)
+* [How to Create an Interactive Terminal Portfolio Website](https://www.freecodecamp.org/news/how-to-create-an-interactive-terminal-portfolio-website/) (intermediate level)
 
 The first tutorial is have all the basics, even if you're new to programming and JavaScript. The
 second one explain everything but it assume that you know the basics. If you pick the second and and
