@@ -8,6 +8,7 @@
 * fix TypeScript types of terminal options (`maskChar`, `mobileIgnoreAutoSpace`, `scrollBottomOffset`, `execAnimationDelay`, `externalPause`, `linksNoFollow`), allow partial `strings` and add `mobileIgnoreAutoSpace` and `tabindex` to cmd options
 * fix unescape html entities when using wide characters
 * fix enabling the command line of a paused terminal when copying text with contenteditable input
+* fix `echo` finalizers receiving detached output nodes during import and refresh
 
 ## 2.48.1
 ### Bugfix

@@ -3304,6 +3304,24 @@ describe('extensions', function() {
             const node = term.find(`[data-index='${term.last_index()}']`).get(0);
             expect(node.style.color).toEqual("red");
         });
+        it('should finalize mounted partial output on import and resize', function() {
+            var mounted = [];
+            var element = term[0];
+            var getClientRects = element.getClientRects;
+            element.getClientRects = () => [{}];
+            function finalize(node) {
+                mounted.push($.contains(element, node[0]));
+            }
+            try {
+                term.echo('partial', {newline: false, finalize});
+                term.import_view(term.export_view());
+                term.resize();
+                term.echo(' line', {finalize});
+                expect(mounted).toEqual([true, true, true, true]);
+            } finally {
+                element.getClientRects = getClientRects;
+            }
+        });
         it('should print multiple !flush && !newline', function() {
             term.echo('foo, ', {newline: false, flush: false});
             term.echo('bar, ', {newline: false, flush: false});
