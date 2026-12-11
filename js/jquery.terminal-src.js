@@ -6891,7 +6891,10 @@
                             string = string.replace(/"/g, '\\"');
                         }
                         if (quote === '"') {
-                            string = string.replace(/\\'/g, "'");
+                            // JSON.parse doesn't know \', keep escaped backslashes
+                            string = string.replace(/\\([\\'])/g, function(m, chr) {
+                                return chr === "'" ? chr : m;
+                            });
                         }
                     }
                     string = '"' + string + '"';

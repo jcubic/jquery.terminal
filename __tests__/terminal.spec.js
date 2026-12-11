@@ -502,6 +502,14 @@ describe('Terminal utils', function() {
                 expect(cmd).toMatchSnapshot();
             });
         });
+        it('should handle escaped backslash before a quote in double quotes', function() {
+            var args = function(input) {
+                return jQuery.terminal.parse_command(input).args;
+            };
+            expect(args(String.raw`echo "it\'s" x`)).toEqual(["it's", 'x']);
+            expect(args(String.raw`echo "a\\'b"`)).toEqual([String.raw`a\'b`]);
+            expect(args(String.raw`echo "a\\\'b"`)).toEqual([String.raw`a\'b`]);
+        });
     });
     describe('xml formatting', function() {
         let term;
