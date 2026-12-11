@@ -2665,6 +2665,13 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should display an empty string in less', function() {
+            var output = term.get_output();
+            term.less('');
+            expect(term.get_prompt()).toEqual('[[;;;cmd-inverted](END)]');
+            key('q');
+            expect(term.get_output()).toEqual(output);
+        });
         it('should split image', async function() {
             var t = term;
             t.settings().numRows = 50;
