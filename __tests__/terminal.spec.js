@@ -2665,6 +2665,36 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should open less views in order when an image loads asynchronously', async function() {
+            term.less('image view\n[[@;;;;__tests__/__fixtures__/Ken_Thompson__and_Dennis_Ritchie_at_PDP-11.jpg]]');
+            term.less('top view');
+            await delay(1000);
+            expect(first()).toEqual('top view');
+            key('q');
+            expect(first()).toEqual('image view');
+            expect(term.hasClass('terminal-less')).toBe(true);
+            key('q');
+            expect(first()).toEqual(greetings);
+        });
+        it('should ignore a pending less redraw after opening another view', function() {
+            var pending;
+            var rendered = false;
+            term[0].getClientRects = () => [{}];
+            term.less(function(cols, render) {
+                if (rendered) {
+                    pending = render;
+                } else {
+                    rendered = true;
+                    render('first view');
+                }
+            });
+            term.resize();
+            term.less('top view');
+            pending('stale view');
+            expect(first()).toEqual('top view');
+            key('q');
+            expect(first()).toEqual('first view');
+        });
         it('should split image', async function() {
             var t = term;
             t.settings().numRows = 50;
