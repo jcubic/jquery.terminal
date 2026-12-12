@@ -1,3 +1,7 @@
+## 2.48.3
+### Bugfix
+* fix exception when parsing a command with an escaped backslash before a quote inside double quotes (`"a\\'b"`)
+
 ## 2.48.2
 ### Bugfix
 * fix duplicated output and misplaced command line on resize when echo use `raw: true` [#1073](https://github.com/jcubic/jquery.terminal/issues/1073)
