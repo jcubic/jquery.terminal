@@ -115,7 +115,7 @@ or use jsDelivr:
 
 ```
 
-Then include js/jquery.terminal-{{VER}}.min.js and css/jquery.terminal-{{VER}}.min.css
+Then include js/jquery.terminal.min.js and css/jquery.terminal.min.css
 
 You can grab the files from CDN:
 
