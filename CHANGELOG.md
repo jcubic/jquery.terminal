@@ -1,6 +1,5 @@
 ## 2.48.3
 ### Bugfix
-* fix local JavaScript and CSS paths in README installation instructions
 * fix exception when parsing a command with an escaped backslash before a quote inside double quotes (`"a\\'b"`)
 
 ## 2.48.2
