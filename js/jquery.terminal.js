@@ -4,7 +4,7 @@
  *  __ / // // // // // _  // _// // / / // _  // _//     // //  \/ // _ \/ /
  * /  / // // // // // ___// / / // / / // ___// / / / / // // /\  // // / /__
  * \___//____ \\___//____//_/ _\_  / /_//____//_/ /_/ /_//_//_/ /_/ \__\_\___/
- *           \/              /____/                              version 2.48.2
+ *           \/              /____/                              version DEV
  *
  * This file is part of jQuery Terminal. https://terminal.jcubic.pl
  *
@@ -41,7 +41,7 @@
  *
  * broken image by Sophia Bai from the Noun Project (CC-BY)
  *
- * Date: Tue, 01 Dec 2026 00:02:24 +0000
+ * Date: Tue, 15 Dec 2026 15:03:05 +0000
  */
 /* global define, Map, BigInt */
 /* eslint-disable */
@@ -5701,8 +5701,8 @@
     }
     // -------------------------------------------------------------------------
     $.terminal = {
-        version: '2.48.2',
-        date: 'Tue, 01 Dec 2026 00:02:24 +0000',
+        version: 'DEV',
+        date: 'Tue, 15 Dec 2026 15:03:05 +0000',
         // colors from https://www.w3.org/wiki/CSS/Properties/color/keywords
         color_names: [
             'transparent', 'currentcolor', 'black', 'silver', 'gray', 'white',
@@ -6891,7 +6891,10 @@
                             string = string.replace(/"/g, '\\"');
                         }
                         if (quote === '"') {
-                            string = string.replace(/\\'/g, "'");
+                            // JSON.parse doesn't know \', keep escaped backslashes
+                            string = string.replace(/\\([\\'])/g, function(m, chr) {
+                                return chr === "'" ? chr : m;
+                            });
                         }
                     }
                     string = '"' + string + '"';
