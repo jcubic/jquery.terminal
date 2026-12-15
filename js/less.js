@@ -276,7 +276,7 @@
                 } else {
                     text = arg;
                 }
-                if (text) {
+                if (typeof text !== 'undefined') {
                     if (options.formatters) {
                         text = $.terminal.apply_formatters(text);
                     } else {
