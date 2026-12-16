@@ -316,7 +316,7 @@ body.full-screen-terminal {
 .terminal-output {
     margin-left: 1px;
 }
-.cmd:not(:has(span[style="width: 1px;"])) {
+.cmd:not(.cmd-prompt-empty-span) {
     margin-left: 1px;
 }
 .cmd.raw .cmd-prompt {
