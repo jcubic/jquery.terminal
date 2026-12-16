@@ -1,5 +1,6 @@
 ## 2.48.3
 ### Bugfix
+* fix slow inline style changes on the whole page in Chrome caused by `:has()` selector on the `style` attribute in CSS
 * fix exception when parsing a command with an escaped backslash before a quote inside double quotes (`"a\\'b"`)
 
 ## 2.48.2
