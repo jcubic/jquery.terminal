@@ -3934,23 +3934,19 @@
                     // https://bugs.chromium.org/p/chromium/issues/detail?id=1087787
                     var spans = prompt_node.find('> span span');
                     clip.$node.attr('data-cmd-prompt', prompt_node.text());
-                    var has_empty_span = false;
                     if (is_ch_unit_supported) {
                         prompt_node.hide();
                         spans.each(function() {
                             var self = $(this);
                             var len = strlen(self.text());
                             if (len === 0) {
-                                self.css('width', 1);
-                                has_empty_span = true;
+                                self.css('width', 1).addClass('empty-span');
                             } else {
                                 self.css('width', len + 'ch');
                             }
                         });
                         prompt_node.show();
                     }
-                    // the 1px empty span replaces the 1px margin of the cmd in CSS
-                    self.toggleClass('cmd-prompt-empty-span', has_empty_span);
                 }
             }
             return function(options) {

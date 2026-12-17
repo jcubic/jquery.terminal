@@ -3719,16 +3719,16 @@ describe('Terminal plugin', function() {
                 });
                 expect(term.get_prompt()).toEqual(prompt);
             });
-            it('should add class when prompt has an empty span', () => {
+            it('should add class to the empty prompt span', () => {
                 var term = $('<div/>').terminal($.noop, {
                     prompt: ''
                 });
-                var cmd = term.find('.cmd');
-                expect(cmd.hasClass('cmd-prompt-empty-span')).toBe(true);
+                var prompt = term.find('.cmd-prompt');
+                expect(prompt.find('.empty-span').length).toBe(1);
                 term.set_prompt('> ');
-                expect(cmd.hasClass('cmd-prompt-empty-span')).toBe(false);
+                expect(prompt.find('.empty-span').length).toBe(0);
                 term.set_prompt('');
-                expect(cmd.hasClass('cmd-prompt-empty-span')).toBe(true);
+                expect(prompt.find('.empty-span').length).toBe(1);
                 term.destroy();
             });
             it('should render function that return string', () => {
