@@ -644,6 +644,28 @@ describe('Terminal utils', function() {
             var output = $.terminal.from_ansi(input);
             expect(output).toEqual(input);
         });
+        it('should keep styles and colors until they are changed', function() {
+            [
+                ['\x1b[4m\x1b[31mfoo\x1b[1mbar\x1b[0mbaz', '[[u;#A00;]foo][[bu;#F55;]bar]baz'],
+                ['\x1b[41m\x1b[7mfoo\x1b[32mbar', '[[;#A00;#AAA]foo][[;#A00;#008400]bar]'],
+                ['\x1b[31;38;5;12mfoo\x1b[48;5;12;42mbar', '[[;#5555FF;]foo][[;#5555FF;#008400]bar]']
+            ].forEach(function([input, output]) {
+                expect($.terminal.from_ansi(input)).toEqual(output);
+            });
+        });
+        it('should turn off single styles', function() {
+            [
+                ['\x1b[1;4;31mfoo\x1b[22mbar\x1b[24mbaz', '[[bu;#F55;]foo][[u;#A00;]bar][[;#A00;]baz]'],
+                ['\x1b[3;9;32mfoo\x1b[23mbar\x1b[29mbaz', '[[is;#008400;]foo][[s;#008400;]bar][[;#008400;]baz]'],
+                ['\x1b[31;7mfoo\x1b[27mbar', '[[;#000;#A00]foo][[;#A00;]bar]'],
+                ['\x1b[31;5mfoo\x1b[25mbar', '[[;#A00;;terminal-blink]foo][[;#A00;]bar]']
+            ].forEach(function([input, output]) {
+                expect($.terminal.from_ansi(input)).toEqual(output);
+            });
+        });
+        it('should render bright colors', function() {
+            expect($.terminal.from_ansi('\x1b[90mfoo\x1b[97;104mbar')).toEqual('[[;#555;]foo][[;#FFF;#55F]bar]');
+        });
         it('should format plots with moving cursors', function() {
             return Promise.all(['ervy-plot.ans', 'neofetch.ans', 'dialog.ans'].map(file => {
                 return fs.readFileAsync(`__tests__/__fixtures__/${file}`, 'utf8');

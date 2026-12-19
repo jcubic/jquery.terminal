@@ -2,6 +2,7 @@
 ### Bugfix
 * fix slow inline style changes on the whole page in Chrome caused by `:has()` selector on the `style` attribute in CSS
 * fix exception when parsing a command with an escaped backslash before a quote inside double quotes (`"a\\'b"`)
+* fix losing underline, italic and bold on the next ANSI escape code, fix reverse together with colors and add missing codes: bright colors (`90-97`, `100-107`), strike (`9`) and turning off single styles (`22-29`)
 
 ## 2.48.2
 ### Bugfix
