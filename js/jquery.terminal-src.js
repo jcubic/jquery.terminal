@@ -9115,10 +9115,10 @@
                 unpromise(lines.render(self.rows(), function(lines_to_show) {
                     return lines_to_show.map(process_line);
                 }), function() {
-                    self.flush(options);
                     if (!options.update) {
                         command_line.before(detached_output); // reinsert output
                     }
+                    self.flush(options);
                     fire_event('onAfterRedraw');
                 });
             } catch (e) {
@@ -11474,6 +11474,8 @@
                                     var node = get_node(data.index);
                                     if (node.html() !== wrapper.html()) {
                                         node.replaceWith(wrapper);
+                                    } else {
+                                        wrapper = node;
                                     }
                                 } else {
                                     wrapper.appendTo(output);
