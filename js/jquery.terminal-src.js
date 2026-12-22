@@ -8188,7 +8188,7 @@
         }
         // ---------------------------------------------------------------------
         function get_node(index) {
-            return output.find('[data-index=' + index + ']');
+            return output.find('[data-index="' + index + '"]');
         }
         // ---------------------------------------------------------------------
         // :: test if object can be rendered
