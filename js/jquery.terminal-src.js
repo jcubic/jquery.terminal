@@ -3029,7 +3029,9 @@
         // -------------------------------------------------------------------------------
         function simple_split_command_line(formatted) {
             var prompt = last_rendered_prompt;
-            var lines = $.terminal.split_equal(prompt + formatted, num_chars);
+            var lines = $.terminal.split_equal(prompt + formatted, num_chars, {
+                keepLeadingSpaces: true
+            });
             var re = new RegExp('^' + $.terminal.escape_regex(prompt));
             lines = lines.map($.terminal.unescape_brackets);
             lines[0] = lines[0].replace(re, '');
@@ -3388,7 +3390,10 @@
         // ---------------------------------------------------------------------
         function process_cmd_line(string) {
             function split(string) {
-                return $.terminal.split_equal(string, num_chars);
+                // every character is needed to calculate the position of the cursor
+                return $.terminal.split_equal(string, num_chars, {
+                    keepLeadingSpaces: true
+                });
             }
             // -----------------------------------------------------------------
             function skip_empty(array) {
@@ -3769,11 +3774,11 @@
                             if (new_pos === length(current)) {
                                 new_pos = 0;
                                 current = array[++line_index];
-                                if (current === undefined) {
-                                    //should never happen
-                                    var msg = $.terminal.defaults.strings.redrawError;
-                                    throw new Error(msg);
-                                }
+                            }
+                            if (current === undefined) {
+                                //should never happen
+                                var msg = $.terminal.defaults.strings.redrawError;
+                                throw new Error(msg);
                             }
                             draw_cursor_line(current, {
                                 length: array.length,
@@ -6229,7 +6234,8 @@
             }
             var settings = $.extend({
                 trim: false,
-                keepWords: false
+                keepWords: false,
+                keepLeadingSpaces: false
             }, options);
             var prev_format = '';
             var result = [];
@@ -6291,7 +6297,8 @@
                         if (settings.trim || settings.keepWords) {
                             output = output.replace(/(&nbsp;|\s)+$/g, '');
                         }
-                        if (!leading_spaces && !prev_format) {
+                        if (!settings.keepLeadingSpaces && !leading_spaces &&
+                            !prev_format) {
                             output = output.replace(/^(&nbsp;|\s)+/g, '');
                         }
                         first_index = (new_index || data.index) + 1;

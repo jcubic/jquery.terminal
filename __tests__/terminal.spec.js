@@ -3656,6 +3656,67 @@ describe('sub plugins', function() {
                 });
             });
         });
+        describe('wrapping spaces', function() {
+            var cmd;
+            // each command have spaces next to the place where the line is wrapped
+            var commands = [
+                'b ba b a   ',
+                'baba b b  b',
+                'aaaaaaaa          b',
+                'foo     bar     baz     quux',
+                'a\n a \na  aaa      \n \n\na aaa a\n\na\n'
+            ];
+            beforeEach(function() {
+                cmd = $('<div/>').appendTo('body').cmd({prompt: '> '});
+                cmd.resize(10);
+            });
+            afterEach(function() {
+                cmd.destroy().remove();
+            });
+            function lines() {
+                return cmd.find('.cmd-wrapper > div').map(function() {
+                    return $(this).text().replace(/\xA0/g, ' ');
+                }).get();
+            }
+            it('should keep spaces when command is wrapped', function() {
+                cmd.set('baba b b  b').position(0);
+                expect(lines()).toEqual(['baba b b', '  b']);
+                cmd.set('aaaaaaaa          b').position(0);
+                expect(lines()).toEqual(['aaaaaaaa', '          ', 'b']);
+            });
+            it('should move the cursor over each character', function() {
+                commands.forEach(function(command) {
+                    cmd.set(command);
+                    for (var i = command.length; i--;) {
+                        cmd.position(i);
+                        var chr = cmd.find('.cmd-cursor').text().replace(/\xA0/g, ' ');
+                        expect([command, i, chr]).toEqual([command, i, command[i].replace('\n', ' ')]);
+                    }
+                });
+            });
+            it('should delete characters backward', function() {
+                commands.forEach(function(command) {
+                    cmd.set(command);
+                    for (var i = command.length; i--;) {
+                        cmd['delete'](-1);
+                        expect(cmd.get()).toEqual(command.substring(0, i));
+                    }
+                });
+            });
+            it('should move up and down', function() {
+                // lines: 'aaaaaaaa', '    bbbbbb', '  cccccccc', 'dd'
+                cmd.set('aaaaaaaa    bbbbbb  ccccccccdd').position(3);
+                [13, 23].forEach(function(position) {
+                    cmd.invoke_key('ARROWDOWN');
+                    expect(cmd.position()).toEqual(position);
+                });
+                cmd.position(23);
+                [13, 3].forEach(function(position) {
+                    cmd.invoke_key('ARROWUP');
+                    expect(cmd.position()).toEqual(position);
+                });
+            });
+        });
         describe('display_position', function() {
             var formatters = $.terminal.defaults.formatters, cmd;
             var text = 'hello foo';
