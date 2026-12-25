@@ -2695,6 +2695,59 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should restore the view on CTRL+D', function() {
+            var onExit = jest.fn();
+            term.echo('foo bar');
+            term.echo('lorem ipsum');
+            var output = term.get_output();
+            var prompt = term.get_prompt();
+            term.less(big_text, { onExit });
+            expect(term.hasClass('terminal-less')).toEqual(true);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toEqual(output);
+            expect(term.get_prompt()).toEqual(prompt);
+            expect(term.hasClass('terminal-less')).toEqual(false);
+            expect(term.find('.terminal-output')[0].style.height).toEqual('');
+            expect(onExit).toHaveBeenCalledTimes(1);
+        });
+        it('should restore nested interpreter on CTRL+D', function() {
+            var onExit = jest.fn();
+            term.push($.noop, { prompt: 'nested> ' });
+            term.echo('nested output');
+            var output = term.get_output();
+            term.less(big_text, { onExit });
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(2);
+            expect(term.get_output()).toEqual(output);
+            expect(term.get_prompt()).toEqual('nested> ');
+            // next shortcut should use default behavior
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toMatch('nested output');
+            expect(onExit).toHaveBeenCalledTimes(1);
+        });
+        it('should restore the view on Terminal::pop()', function() {
+            var onExit = jest.fn();
+            term.echo('foo bar');
+            var output = term.get_output();
+            term.less(big_text, { onExit });
+            term.pop();
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toEqual(output);
+            expect(term.hasClass('terminal-less')).toEqual(false);
+            expect(onExit).toHaveBeenCalledTimes(1);
+        });
+        it('should not exit on CTRL+D when search is not empty', function() {
+            term.less(big_text);
+            key('/');
+            type('foo');
+            term.cmd().position(0);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(2);
+            expect(term.get_prompt()).toEqual('/');
+            expect(term.get_command()).toEqual('oo');
+        });
         it('should split image', async function() {
             var t = term;
             t.settings().numRows = 50;
