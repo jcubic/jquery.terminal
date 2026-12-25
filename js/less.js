@@ -441,8 +441,14 @@
             print();
             return false;
         }
+        $.fn.less.size++;
         term.push($.noop, {
             onResize: refresh_view,
+            // called on every pop of the less interpreter, also when
+            // it's removed with CTRL+D or Terminal::pop()
+            onExit: function() {
+                $.fn.less.size--;
+            },
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
                 scroll(delta, Math.round(offset / 14));
@@ -562,4 +568,7 @@
         less(term, text, settings);
         return term;
     };
+    // number of less views that are currently open (each nested less needs one q
+    // to exit), length can't be used because it's read only property of a function
+    $.fn.less.size = 0;
 });

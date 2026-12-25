@@ -2695,6 +2695,26 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should count nested less views', function() {
+            // other tests destroy the terminal with less open
+            var size = $.fn.less.size;
+            term.less(big_text);
+            expect($.fn.less.size).toEqual(size + 1);
+            term.less(['foo', 'bar']);
+            expect($.fn.less.size).toEqual(size + 2);
+            key('q');
+            expect($.fn.less.size).toEqual(size + 1);
+            key('q');
+            expect($.fn.less.size).toEqual(size);
+        });
+        it('should update the count when less is closed with CTRL+D', function() {
+            var size = $.fn.less.size;
+            term.less(big_text);
+            expect($.fn.less.size).toEqual(size + 1);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect($.fn.less.size).toEqual(size);
+        });
         it('should split image', async function() {
             var t = term;
             t.settings().numRows = 50;

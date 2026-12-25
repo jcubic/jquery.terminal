@@ -16,7 +16,11 @@ declare global {
     }
 
     interface JQuery<TElement = HTMLElement> {
-        less(text: JQueryTerminal.LessArgument, options?: LessOptions): JQueryTerminal;
+        less: {
+            (text: JQueryTerminal.LessArgument, options?: LessOptions): JQueryTerminal;
+            // number of less views that are currently open
+            size: number;
+        };
     }
 }
 
