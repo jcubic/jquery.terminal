@@ -14,7 +14,7 @@
  * Released under the MIT license
  *
  */
-/* global define */
+/* global define, WeakMap */
 (function(factory, undefined) {
     var root;
     if (typeof window !== 'undefined') {
@@ -441,13 +441,13 @@
             print();
             return false;
         }
-        $.fn.less.size++;
+        less_count.set(term, less_size(term) + 1);
         term.push($.noop, {
             onResize: refresh_view,
             // called on every pop of the less interpreter, also when
             // it's removed with CTRL+D or Terminal::pop()
             onExit: function() {
-                $.fn.less.size--;
+                less_count.set(term, less_size(term) - 1);
             },
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
@@ -549,6 +549,17 @@
         refresh_view();
     }
     // -----------------------------------------------------------------------------------
+    // number of open less views for each terminal instance
+    // -----------------------------------------------------------------------------------
+    var less_count = new WeakMap();
+    // -----------------------------------------------------------------------------------
+    // :: return the current level of nested less on a given terminal instance
+    // :: (each level needs one q to exit), 0 means that less is not open
+    // -----------------------------------------------------------------------------------
+    function less_size(term) {
+        return less_count.get(term) || 0;
+    }
+    // -----------------------------------------------------------------------------------
     $.fn.less = function(text, options) {
         var settings = $.extend({
             onExit: $.noop,
@@ -568,7 +579,5 @@
         less(term, text, settings);
         return term;
     };
-    // number of less views that are currently open (each nested less needs one q
-    // to exit), length can't be used because it's read only property of a function
-    $.fn.less.size = 0;
+    $.fn.less.size = less_size;
 });

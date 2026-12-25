@@ -2696,24 +2696,43 @@ describe('Terminal utils', function() {
             expect(term.get_output()).toEqual(output);
         });
         it('should count nested less views', function() {
-            // other tests destroy the terminal with less open
-            var size = $.fn.less.size;
+            expect($.fn.less.size(term)).toEqual(0);
             term.less(big_text);
-            expect($.fn.less.size).toEqual(size + 1);
+            expect($.fn.less.size(term)).toEqual(1);
             term.less(['foo', 'bar']);
-            expect($.fn.less.size).toEqual(size + 2);
+            expect($.fn.less.size(term)).toEqual(2);
             key('q');
-            expect($.fn.less.size).toEqual(size + 1);
+            expect($.fn.less.size(term)).toEqual(1);
             key('q');
-            expect($.fn.less.size).toEqual(size);
+            expect($.fn.less.size(term)).toEqual(0);
+        });
+        it('should count less views separately for each terminal', function() {
+            var other = $('<div/>').terminal($.noop, {
+                greetings: false,
+                numChars: cols,
+                numRows: rows
+            });
+            term.less(big_text);
+            term.less(big_text);
+            expect($.fn.less.size(term)).toEqual(2);
+            expect($.fn.less.size(other)).toEqual(0);
+            other.less(big_text);
+            expect($.fn.less.size(term)).toEqual(2);
+            expect($.fn.less.size(other)).toEqual(1);
+            term.pop();
+            expect($.fn.less.size(term)).toEqual(1);
+            expect($.fn.less.size(other)).toEqual(1);
+            other.pop();
+            expect($.fn.less.size(term)).toEqual(1);
+            expect($.fn.less.size(other)).toEqual(0);
+            other.destroy();
         });
         it('should update the count when less is closed with CTRL+D', function() {
-            var size = $.fn.less.size;
             term.less(big_text);
-            expect($.fn.less.size).toEqual(size + 1);
+            expect($.fn.less.size(term)).toEqual(1);
             shortcut(true, false, false, 'd');
             expect(term.level()).toEqual(1);
-            expect($.fn.less.size).toEqual(size);
+            expect($.fn.less.size(term)).toEqual(0);
         });
         it('should split image', async function() {
             var t = term;

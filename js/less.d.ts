@@ -18,8 +18,8 @@ declare global {
     interface JQuery<TElement = HTMLElement> {
         less: {
             (text: JQueryTerminal.LessArgument, options?: LessOptions): JQueryTerminal;
-            // number of less views that are currently open
-            size: number;
+            // current level of nested less on a given terminal
+            size(term: JQueryTerminal): number;
         };
     }
 }

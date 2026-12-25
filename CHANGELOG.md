@@ -1,6 +1,6 @@
 ## 2.48.3
 ### Features
-* add `$.fn.less.size` with the number of open (nested) less views [#989](https://github.com/jcubic/jquery.terminal/issues/989)
+* add `$.fn.less.size(term)` function that returns the current level of nested less on a given terminal [#989](https://github.com/jcubic/jquery.terminal/issues/989)
 ### Bugfix
 * fix slow inline style changes on the whole page in Chrome caused by `:has()` selector on the `style` attribute in CSS
 * fix exception when parsing a command with an escaped backslash before a quote inside double quotes (`"a\\'b"`)
