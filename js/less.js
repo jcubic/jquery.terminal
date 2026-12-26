@@ -441,13 +441,13 @@
             print();
             return false;
         }
-        less_count.set(term, less_size(term) + 1);
+        less_count.set(term, get_count(term) + 1);
         term.push($.noop, {
             onResize: refresh_view,
             // called on every pop of the less interpreter, also when
             // it's removed with CTRL+D or Terminal::pop()
             onExit: function() {
-                less_count.set(term, less_size(term) - 1);
+                less_count.set(term, get_count(term) - 1);
             },
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
@@ -552,12 +552,24 @@
     // number of open less views for each terminal instance
     // -----------------------------------------------------------------------------------
     var less_count = new WeakMap();
-    // -----------------------------------------------------------------------------------
-    // :: return the current level of nested less on a given terminal instance
-    // :: (each level needs one q to exit), 0 means that less is not open
-    // -----------------------------------------------------------------------------------
-    function less_size(term) {
+    function get_count(term) {
         return less_count.get(term) || 0;
+    }
+    // -----------------------------------------------------------------------------------
+    // :: return the terminal instance for a jQuery object (this in jQuery plugin)
+    // -----------------------------------------------------------------------------------
+    function get_terminal(self) {
+        if (!(self instanceof $.fn.init && self.terminal)) {
+            throw new Error('This plugin require jQuery Terminal');
+        }
+        var term = self.terminal();
+        if (!term) {
+            throw new Error(
+                'You need to invoke this plugin on selector that have ' +
+                'jQuery Terminal or on jQuery Terminal instance'
+            );
+        }
+        return term;
     }
     // -----------------------------------------------------------------------------------
     $.fn.less = function(text, options) {
@@ -566,18 +578,15 @@
             ansi: false,
             formatters: false
         }, options);
-        if (!(this instanceof $.fn.init && this.terminal)) {
-            throw new Error('This plugin require jQuery Terminal');
-        }
-        var term = this.terminal();
-        if (!term) {
-            throw new Error(
-                'You need to invoke this plugin on selector that have ' +
-                'jQuery Terminal or on jQuery Terminal instance'
-            );
-        }
+        var term = get_terminal(this);
         less(term, text, settings);
         return term;
     };
-    $.fn.less.size = less_size;
+    // -----------------------------------------------------------------------------------
+    // :: return the current level of nested less (each level needs one q to exit),
+    // :: 0 means that less is not open
+    // -----------------------------------------------------------------------------------
+    $.fn.less_size = function() {
+        return get_count(get_terminal(this));
+    };
 });
