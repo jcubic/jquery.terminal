@@ -146,8 +146,11 @@
         return defer.promise();
     }
     // -----------------------------------------------------------------------------------
-    function less(term, text, options) {
+    function less(term, text, options, opened) {
         var export_data = term.export_view();
+        var interpreter = $.noop.bind(null);
+        var revision = 0;
+        var closed = false;
         var cols, rows;
         var pos = 0;
         var original_lines;
@@ -155,6 +158,7 @@
         var prompt = '';
         var left = 0;
         var $output = term.find('.terminal-output');
+        var was_less = term.hasClass('terminal-less');
         var had_cache = term.option('useCache');
         if (!had_cache) {
             term.option('useCache', true);
@@ -207,13 +211,20 @@
         }
         // -------------------------------------------------------------------------------
         function quit() {
+            closed = true;
             term.pop().import_view(export_data);
             clear_cache();
-            term.removeClass('terminal-less');
-            $output.css('height', '');
+            if (!was_less) {
+                term.removeClass('terminal-less');
+                $output.css('height', '');
+            }
             var exit = options.exit || options.onExit;
-            if (typeof exit === 'function') {
-                exit();
+            try {
+                if (typeof exit === 'function') {
+                    exit();
+                }
+            } finally {
+                opened();
             }
         }
         // -------------------------------------------------------------------------------
@@ -240,16 +251,26 @@
         }
         // -------------------------------------------------------------------------------
         function refresh_view() {
+            var current = ++revision;
             cols = term.cols();
             rows = term.rows();
             fixed_output();
             function cont(l) {
-                original_lines = process_optional_wrap(l);
-                lines = original_lines.slice();
-                if (in_search) {
-                    search(last_found);
-                } else {
-                    print();
+                if (current !== revision || closed) {
+                    return;
+                }
+                try {
+                    if (term.commands() === interpreter) {
+                        original_lines = process_optional_wrap(l);
+                        lines = original_lines.slice();
+                        if (in_search) {
+                            search(last_found);
+                        } else {
+                            print();
+                        }
+                    }
+                } finally {
+                    opened();
                 }
             }
             function process_optional_wrap(arg) {
@@ -267,11 +288,12 @@
             }
             function run(arg) {
                 var text;
+                var input_lines;
                 if (arg instanceof Array) {
                     if (options.formatters) {
                         text = arg.join('\n');
                     } else {
-                        original_lines = arg;
+                        input_lines = arg;
                     }
                 } else {
                     text = arg;
@@ -287,7 +309,7 @@
                     }
                     unpromise([image_formatter(text)], cont);
                 } else {
-                    unpromise(original_lines.map(image_formatter), function() {
+                    unpromise(input_lines.map(image_formatter), function() {
                         var l = Array.prototype.concat.apply([], arguments);
                         cont(l);
                     });
@@ -315,6 +337,12 @@
             var result = [];
             (function recur() {
                 function concat_slices(slices) {
+                    if (closed) {
+                        slices.forEach(function(uri) {
+                            URL.revokeObjectURL(uri);
+                        });
+                        return defer.resolve([]);
+                    }
                     cache[width][img] = slices;
                     result = result.concat(slices.map(function(uri) {
                         return '[[@;;;' + cls + ';' + uri + ']' + alt + ']';
@@ -427,6 +455,9 @@
         }
         // -------------------------------------------------------------------------------
         function scroll(delta, scroll_by) {
+            if (!lines) {
+                return false;
+            }
             if (delta > 0) {
                 pos -= scroll_by;
                 if (pos < 0) {
@@ -441,7 +472,19 @@
             print();
             return false;
         }
-        term.push($.noop, {
+        // -------------------------------------------------------------------------------
+        function keydown_when_loaded(fn) {
+            return function(e) {
+                if (lines) {
+                    return fn(e);
+                }
+                if (e.key.toUpperCase() === 'Q') {
+                    quit();
+                }
+                return false;
+            };
+        }
+        term.push(interpreter, {
             onResize: refresh_view,
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
@@ -457,7 +500,7 @@
                 return scroll(delta, scroll_by);
             },
             name: 'less',
-            keydown: function(e) {
+            keydown: keydown_when_loaded(function(e) {
                 var command = term.get_command();
                 var key = e.key.toUpperCase();
                 if (term.get_prompt() !== '/') {
@@ -536,7 +579,7 @@
                     // this will disable history
                     return false;
                 }
-            },
+            }),
             prompt: prompt
         });
         // -------------------------------------------------------------------------------
@@ -559,7 +602,28 @@
                 'jQuery Terminal or on jQuery Terminal instance'
             );
         }
-        less(term, text, settings);
+        var previous = term.data('terminal-less-pending');
+        var pending = $.Deferred();
+        term.data('terminal-less-pending', pending);
+        function opened() {
+            if (term.data('terminal-less-pending') === pending) {
+                term.removeData('terminal-less-pending');
+            }
+            pending.resolve();
+        }
+        function open() {
+            try {
+                less(term, text, settings, opened);
+            } catch (e) {
+                opened();
+                throw e;
+            }
+        }
+        if (previous) {
+            previous.done(open);
+        } else {
+            open();
+        }
         return term;
     };
 });
