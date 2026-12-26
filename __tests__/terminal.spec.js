@@ -2695,6 +2695,46 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should count nested less views', function() {
+            expect(term.less_size()).toEqual(0);
+            term.less(big_text);
+            expect(term.less_size()).toEqual(1);
+            term.less(['foo', 'bar']);
+            expect(term.less_size()).toEqual(2);
+            key('q');
+            expect(term.less_size()).toEqual(1);
+            key('q');
+            expect(term.less_size()).toEqual(0);
+        });
+        it('should count less views separately for each terminal', function() {
+            var other = $('<div/>').terminal($.noop, {
+                greetings: false,
+                numChars: cols,
+                numRows: rows
+            });
+            term.less(big_text);
+            term.less(big_text);
+            expect(term.less_size()).toEqual(2);
+            expect(other.less_size()).toEqual(0);
+            other.less(big_text);
+            expect(term.less_size()).toEqual(2);
+            expect(other.less_size()).toEqual(1);
+            expect($(term[0]).less_size()).toEqual(2);
+            term.pop();
+            expect(term.less_size()).toEqual(1);
+            expect(other.less_size()).toEqual(1);
+            other.pop();
+            expect(term.less_size()).toEqual(1);
+            expect(other.less_size()).toEqual(0);
+            other.destroy();
+        });
+        it('should update the count when less is closed with CTRL+D', function() {
+            term.less(big_text);
+            expect(term.less_size()).toEqual(1);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect(term.less_size()).toEqual(0);
+        });
         it('should split image', async function() {
             var t = term;
             t.settings().numRows = 50;

@@ -153,6 +153,7 @@ $('.term').less('some text', {
     exit: function() {}
 });
 var less_term: JQueryTerminal = $('.term').less('some text');
+test_type<number>(less_term.less_size());
 
 class Foo {
     x: string;
