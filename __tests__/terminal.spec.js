@@ -2312,6 +2312,14 @@ describe('Terminal utils', function() {
             ]);
         });
         expect($.terminal.columns(input, 5)).toEqual(input.join('\n'));
+        it('should align columns with wide characters', function() {
+            var input = ['日本語', 'abc', 'x', '[[;red;]한국]', 'foo', 'y'];
+            // each column is 10 characters wide: longest item (6) + 4 spaces
+            expect($.terminal.columns(input, 40)).toEqual([
+                '日本語    abc       x',
+                '[[;red;]한국]      foo       y'
+            ].join('\n'));
+        });
     });
     describe('$.terminal.formatter', function() {
         var t = $.terminal.formatter;
