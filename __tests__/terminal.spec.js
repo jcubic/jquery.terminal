@@ -270,6 +270,7 @@ require('../js/jquery.terminal-src')(global.$);
 require('../js/unix_formatting')(global.$);
 require('../js/xml_formatting')(global.$);
 require('../js/pipe')(global.$);
+const ascii_table = require('../js/ascii_table');
 require('../js/autocomplete_menu')(global.$);
 require('../js/less')(global.$);
 
@@ -3201,6 +3202,18 @@ describe('Terminal utils', function() {
     });
 });
 describe('extensions', function() {
+    describe('ascii_table', function() {
+        it('should handle CRLF newlines inside cells', function() {
+            var table = ascii_table([['a'], ['foo\r\nbar']]);
+            expect(table).toEqual([
+                '+-----+',
+                '| a   |',
+                '| foo |',
+                '| bar |',
+                '+-----+'
+            ].join('\n'));
+        });
+    });
     describe('echo_newline', function() {
         var term = $('<div/>').terminal($.noop, {
             numChars: 100
