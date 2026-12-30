@@ -2697,15 +2697,15 @@ describe('Terminal utils', function() {
             expect(term.get_output()).toEqual(output);
         });
         it('should count nested less views', function() {
-            expect(term.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(0);
             term.less(big_text);
-            expect(term.less_size()).toEqual(1);
+            expect(term.less_level()).toEqual(1);
             term.less(['foo', 'bar']);
-            expect(term.less_size()).toEqual(2);
+            expect(term.less_level()).toEqual(2);
             key('q');
-            expect(term.less_size()).toEqual(1);
+            expect(term.less_level()).toEqual(1);
             key('q');
-            expect(term.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(0);
         });
         it('should count less views separately for each terminal', function() {
             var other = $('<div/>').terminal($.noop, {
@@ -2715,26 +2715,26 @@ describe('Terminal utils', function() {
             });
             term.less(big_text);
             term.less(big_text);
-            expect(term.less_size()).toEqual(2);
-            expect(other.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(2);
+            expect(other.less_level()).toEqual(0);
             other.less(big_text);
-            expect(term.less_size()).toEqual(2);
-            expect(other.less_size()).toEqual(1);
-            expect($(term[0]).less_size()).toEqual(2);
+            expect(term.less_level()).toEqual(2);
+            expect(other.less_level()).toEqual(1);
+            expect($(term[0]).less_level()).toEqual(2);
             term.pop();
-            expect(term.less_size()).toEqual(1);
-            expect(other.less_size()).toEqual(1);
+            expect(term.less_level()).toEqual(1);
+            expect(other.less_level()).toEqual(1);
             other.pop();
-            expect(term.less_size()).toEqual(1);
-            expect(other.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(1);
+            expect(other.less_level()).toEqual(0);
             other.destroy();
         });
         it('should update the count when less is closed with CTRL+D', function() {
             term.less(big_text);
-            expect(term.less_size()).toEqual(1);
+            expect(term.less_level()).toEqual(1);
             shortcut(true, false, false, 'd');
             expect(term.level()).toEqual(1);
-            expect(term.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(0);
         });
         it('should restore the view and update the count of nested less', function() {
             term.echo('foo bar');
@@ -2744,23 +2744,23 @@ describe('Terminal utils', function() {
                 function() { shortcut(true, false, false, 'd'); },
                 function() { term.pop(); }
             ].forEach(function(close) {
-                var sizes = [];
-                function record_size() {
-                    sizes.push(term.less_size());
+                var levels = [];
+                function record_level() {
+                    levels.push(term.less_level());
                 }
-                term.less(big_text, { onExit: record_size });
+                term.less(big_text, { onExit: record_level });
                 var outer = term.get_output();
-                term.less(['foo', 'bar'], { onExit: record_size });
+                term.less(['foo', 'bar'], { onExit: record_level });
                 close();
-                expect(term.less_size()).toEqual(1);
+                expect(term.less_level()).toEqual(1);
                 expect(term.level()).toEqual(2);
                 expect(term.get_output()).toEqual(outer);
                 close();
-                expect(term.less_size()).toEqual(0);
+                expect(term.less_level()).toEqual(0);
                 expect(term.level()).toEqual(1);
                 expect(term.get_output()).toEqual(output);
                 expect(term.hasClass('terminal-less')).toEqual(false);
-                expect(sizes).toEqual([1, 0]);
+                expect(levels).toEqual([1, 0]);
             });
         });
         it('should update the count when onExit throws', function() {
@@ -2774,7 +2774,7 @@ describe('Terminal utils', function() {
             key('q');
             expect(exception).toHaveBeenCalledTimes(1);
             expect(term.level()).toEqual(1);
-            expect(term.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(0);
             expect(term.hasClass('terminal-less')).toEqual(false);
         });
         it('should count less opened from onExit', function() {
@@ -2786,13 +2786,44 @@ describe('Terminal utils', function() {
                 }
             });
             key('q');
-            expect(term.less_size()).toEqual(1);
+            expect(term.less_level()).toEqual(1);
             expect(term.level()).toEqual(2);
             expect(term.hasClass('terminal-less')).toEqual(true);
             key('q');
-            expect(term.less_size()).toEqual(0);
+            expect(term.less_level()).toEqual(0);
             expect(term.level()).toEqual(1);
             expect(term.get_output()).toEqual(output);
+        });
+        it('should load and count less views without WeakMap', function() {
+            var { less, less_level } = $.fn;
+            var descriptor = Object.getOwnPropertyDescriptor(global, 'WeakMap');
+            delete global.WeakMap;
+            try {
+                expect(typeof WeakMap).toEqual('undefined');
+                jest.isolateModules(function() {
+                    require('../js/less')(window, $);
+                });
+                expect($.fn.less).not.toBe(less);
+                // terminal instance has its own copy of the methods from $.fn
+                var other = $('<div/>').terminal($.noop, {
+                    greetings: false,
+                    numChars: cols,
+                    numRows: rows
+                });
+                other.less(big_text);
+                other.less(['foo', 'bar']);
+                expect(other.less_level()).toEqual(2);
+                expect(term.less_level()).toEqual(0);
+                other.pop();
+                expect(other.less_level()).toEqual(1);
+                other.pop();
+                expect(other.less_level()).toEqual(0);
+                expect(other.level()).toEqual(1);
+                other.destroy();
+            } finally {
+                Object.defineProperty(global, 'WeakMap', descriptor);
+                Object.assign($.fn, { less, less_level });
+            }
         });
         it('should restore the view on CTRL+D', function() {
             var onExit = jest.fn();

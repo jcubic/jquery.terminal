@@ -14,7 +14,7 @@
  * Released under the MIT license
  *
  */
-/* global define, WeakMap */
+/* global define */
 (function(factory, undefined) {
     var root;
     if (typeof window !== 'undefined') {
@@ -448,13 +448,13 @@
             print();
             return false;
         }
-        less_count.set(term, get_count(term) + 1);
+        term._less_level = get_level(term) + 1;
         term.push($.noop, {
             onResize: refresh_view,
             onExit: function() {
                 // the count goes first because restore_view calls user onExit
-                // that may throw or use less_size
-                less_count.set(term, get_count(term) - 1);
+                // that may throw or use less_level
+                term._less_level = get_level(term) - 1;
                 restore_view();
             },
             touchscroll: function(event, delta) {
@@ -557,11 +557,11 @@
         refresh_view();
     }
     // -----------------------------------------------------------------------------------
-    // number of open less views for each terminal instance
+    // :: return the number of open less views, it's stored on the terminal instance
+    // :: so each terminal has its own
     // -----------------------------------------------------------------------------------
-    var less_count = new WeakMap();
-    function get_count(term) {
-        return less_count.get(term) || 0;
+    function get_level(term) {
+        return term._less_level || 0;
     }
     // -----------------------------------------------------------------------------------
     // :: return the terminal instance for a jQuery object (this in jQuery plugin)
@@ -594,7 +594,7 @@
     // :: return the current level of nested less (each level needs one q to exit),
     // :: 0 means that less is not open
     // -----------------------------------------------------------------------------------
-    $.fn.less_size = function() {
-        return get_count(get_terminal(this));
+    $.fn.less_level = function() {
+        return get_level(get_terminal(this));
     };
 });
