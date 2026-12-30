@@ -80,7 +80,7 @@
             var stacks = [];
             for (var j = 0; j < row.length; j++) {
                 var item = row[j].toString().replace(/\t/g, '    ');
-                var new_lines = item.replace(/\r/g).split('\n');
+                var new_lines = item.replace(/\r/g, '').split('\n');
                 row[j] = new_lines.shift();
                 stacks.push(new_lines);
             }

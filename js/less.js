@@ -207,7 +207,14 @@
         }
         // -------------------------------------------------------------------------------
         function quit() {
-            term.pop().import_view(export_data);
+            term.pop();
+        }
+        // -------------------------------------------------------------------------------
+        // called on every pop of the less interpreter, also when it's removed
+        // with CTRL+D or Terminal::pop()
+        // -------------------------------------------------------------------------------
+        function restore_view() {
+            term.import_view(export_data);
             clear_cache();
             term.removeClass('terminal-less');
             $output.css('height', '');
@@ -444,10 +451,11 @@
         less_count.set(term, get_count(term) + 1);
         term.push($.noop, {
             onResize: refresh_view,
-            // called on every pop of the less interpreter, also when
-            // it's removed with CTRL+D or Terminal::pop()
             onExit: function() {
+                // the count goes first because restore_view calls user onExit
+                // that may throw or use less_size
                 less_count.set(term, get_count(term) - 1);
+                restore_view();
             },
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
