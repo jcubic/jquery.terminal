@@ -1,4 +1,4 @@
-## 2.48.3
+## 2.49.0
 ### Features
 * add `less_level` terminal method (in less extension) that returns the current level of nested less [#989](https://github.com/jcubic/jquery.terminal/issues/989)
 ### Bugfix
