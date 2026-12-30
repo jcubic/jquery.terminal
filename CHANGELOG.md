@@ -5,6 +5,7 @@
 * fix losing underline, italic and bold on the next ANSI escape code, fix reverse together with colors and add missing codes: bright colors (`90-97`, `100-107`), strike (`9`) and turning off single styles (`22-29`)
 * fix slow `Terminal::refresh()` and `Terminal::resize()` when there are a lot of lines on the terminal
 * fix `undefined` in `ascii_table` cells that contain CRLF newlines
+* fix restoring the terminal view when closing `less` with CTRL+D or `Terminal::pop()`
 
 ## 2.48.2
 ### Bugfix

@@ -207,7 +207,14 @@
         }
         // -------------------------------------------------------------------------------
         function quit() {
-            term.pop().import_view(export_data);
+            term.pop();
+        }
+        // -------------------------------------------------------------------------------
+        // called on every pop of the less interpreter, also when it's removed
+        // with CTRL+D or Terminal::pop()
+        // -------------------------------------------------------------------------------
+        function restore_view() {
+            term.import_view(export_data);
             clear_cache();
             term.removeClass('terminal-less');
             $output.css('height', '');
@@ -443,6 +450,7 @@
         }
         term.push($.noop, {
             onResize: refresh_view,
+            onExit: restore_view,
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
                 scroll(delta, Math.round(offset / 14));
