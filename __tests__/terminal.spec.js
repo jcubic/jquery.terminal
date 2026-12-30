@@ -3203,6 +3203,28 @@ describe('Terminal utils', function() {
 });
 describe('extensions', function() {
     describe('ascii_table', function() {
+        it('should return an empty string for an empty table', function() {
+            expect(ascii_table([])).toEqual('');
+        });
+        it('should separate the header and pad shorter cells', function() {
+            var table = ascii_table([['name', 'note'], ['bob', 'hi']], true);
+            expect(table).toEqual([
+                '+------+------+',
+                '| name | note |',
+                '+------+------+',
+                '| bob  | hi   |',
+                '+------+------+'
+            ].join('\n'));
+        });
+        it('should align wide characters and escape ampersands without a header', function() {
+            var table = ascii_table([['界'], ['&']], false);
+            expect(table).toEqual([
+                '+----+',
+                '| 界 |',
+                '| &amp;  |',
+                '+----+'
+            ].join('\n'));
+        });
         it('should handle CRLF newlines inside cells', function() {
             var table = ascii_table([['a'], ['foo\r\nbar']]);
             expect(table).toEqual([
