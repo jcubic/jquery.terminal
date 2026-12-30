@@ -448,9 +448,15 @@
             print();
             return false;
         }
+        term._less_level = get_level(term) + 1;
         term.push($.noop, {
             onResize: refresh_view,
-            onExit: restore_view,
+            onExit: function() {
+                // the count goes first because restore_view calls user onExit
+                // that may throw or use less_level
+                term._less_level = get_level(term) - 1;
+                restore_view();
+            },
             touchscroll: function(event, delta) {
                 var offset = Math.abs(delta);
                 scroll(delta, Math.round(offset / 14));
@@ -551,23 +557,44 @@
         refresh_view();
     }
     // -----------------------------------------------------------------------------------
-    $.fn.less = function(text, options) {
-        var settings = $.extend({
-            onExit: $.noop,
-            ansi: false,
-            formatters: false
-        }, options);
-        if (!(this instanceof $.fn.init && this.terminal)) {
+    // :: return the number of open less views, it's stored on the terminal instance
+    // :: so each terminal has its own
+    // -----------------------------------------------------------------------------------
+    function get_level(term) {
+        return term._less_level || 0;
+    }
+    // -----------------------------------------------------------------------------------
+    // :: return the terminal instance for a jQuery object (this in jQuery plugin)
+    // -----------------------------------------------------------------------------------
+    function get_terminal(self) {
+        if (!(self instanceof $.fn.init && self.terminal)) {
             throw new Error('This plugin require jQuery Terminal');
         }
-        var term = this.terminal();
+        var term = self.terminal();
         if (!term) {
             throw new Error(
                 'You need to invoke this plugin on selector that have ' +
                 'jQuery Terminal or on jQuery Terminal instance'
             );
         }
+        return term;
+    }
+    // -----------------------------------------------------------------------------------
+    $.fn.less = function(text, options) {
+        var settings = $.extend({
+            onExit: $.noop,
+            ansi: false,
+            formatters: false
+        }, options);
+        var term = get_terminal(this);
         less(term, text, settings);
         return term;
+    };
+    // -----------------------------------------------------------------------------------
+    // :: return the current level of nested less (each level needs one q to exit),
+    // :: 0 means that less is not open
+    // -----------------------------------------------------------------------------------
+    $.fn.less_level = function() {
+        return get_level(get_terminal(this));
     };
 });
