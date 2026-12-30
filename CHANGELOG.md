@@ -8,6 +8,7 @@
 * fix slow `Terminal::refresh()` and `Terminal::resize()` when there are a lot of lines on the terminal
 * fix `undefined` in `ascii_table` cells that contain CRLF newlines
 * fix restoring the terminal view when closing `less` with CTRL+D or `Terminal::pop()`
+* fix alignment of columns with wide characters in `$.terminal.columns()` and when echoing an array
 
 ## 2.48.2
 ### Bugfix

@@ -6827,9 +6827,8 @@
             for (var i = 0, len = array.length; i < len; i += column_limit) {
                 var line = array.slice(i, i + column_limit);
                 var last = line.pop();
-                lines.push(line.reduce(function(acc, string) {
-                    var stripped = $.terminal.strip(string);
-                    var pad = new Array(length - stripped.length + 1).join(' ');
+                lines.push(line.reduce(function(acc, string, j) {
+                    var pad = new Array(length - lengths[i + j] + 1).join(' ');
                     acc.push(string + pad);
                     return acc;
                 }, []).join('') + last);
