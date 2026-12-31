@@ -392,12 +392,16 @@
             term.echo = echo;
         }
         // -------------------------------------------------------------------------------
-        function unparse(string) {
-            if (term.settings().processArguments) {
-                return string.replace(/(['"()])/g, '\\$1');
-            } else {
-                return string.replace(/ /g, '\\ ');
+        // quote parsed argument, so it has the same value when it's parsed again
+        function quote_argument(arg, quote) {
+            if (settings.processArguments && term.settings().processArguments) {
+                // parser drops the escaped quote that is after escaped backslash
+                return JSON.stringify(arg).replace(/\\\\\\"(?!$)/g, '\\\\\\u0022');
             }
+            if (quote === '"') {
+                arg = arg.replace(/([" ])/g, '\\$1');
+            }
+            return quote + arg + quote;
         }
         // -------------------------------------------------------------------------------
         function stringify(cmd) {
@@ -406,12 +410,7 @@
             }
             return cmd.name + ' ' + cmd.args.map(function(arg, i) {
                 if (cmd.args_quotes[i]) {
-                    var quote = cmd.args_quotes[i];
-                    var result = unparse(arg);
-                    if (quote === '"' && result.match(/\\'/)) {
-                        result = result.replace(/\\'/g, "'");
-                    }
-                    return quote + result + quote;
+                    return quote_argument(arg, cmd.args_quotes[i]);
                 }
                 if (typeof arg === 'string') {
                     return arg.replace(/ /g, '\\ ');

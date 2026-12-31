@@ -3206,6 +3206,43 @@ describe('Terminal utils', function() {
                 });
             });
         });
+        describe('quoted arguments before a pipe', function() {
+            async function piped_args(command, options) {
+                var fn = jest.fn();
+                var term = $('<div/>').terminal({
+                    foo: function(...args) {
+                        fn(...args);
+                    },
+                    bar: function() { }
+                }, $.extend({
+                    pipe: true,
+                    checkArity: false
+                }, options));
+                await term.exec(command);
+                term.destroy();
+                return fn.mock.calls;
+            }
+            it('should keep parentheses and quotes', async function() {
+                expect(await piped_args('foo "(x)" | bar')).toEqual([['(x)']]);
+                expect(await piped_args(`foo 'say "hi"' | bar`)).toEqual([['say "hi"']]);
+                expect(await piped_args(`foo "it's" | bar`)).toEqual([["it's"]]);
+            });
+            it('should keep backslashes', async function() {
+                expect(await piped_args(String.raw`foo "C:\\temp" | bar`)).toEqual([
+                    [String.raw`C:\temp`]
+                ]);
+                expect(await piped_args(String.raw`foo '\\"' | bar`)).toEqual([[String.raw`\"`]]);
+                expect(await piped_args(String.raw`foo "\\\\" | bar`)).toEqual([['\\\\']]);
+            });
+            it('should keep control characters', async function() {
+                expect(await piped_args(String.raw`foo "a\tb\n" | bar`)).toEqual([['a\tb\n']]);
+            });
+            it('should keep spaces when arguments are not processed', async function() {
+                var options = {processArguments: false};
+                expect(await piped_args(`foo 'a b' | bar`, options)).toEqual([['a b']]);
+                expect(await piped_args(`foo "a b" | bar`, options)).toEqual([['a b']]);
+            });
+        });
         describe('redirects', function() {
             var commands = {
                 async_output: function(x) {
