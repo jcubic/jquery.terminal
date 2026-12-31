@@ -395,8 +395,7 @@
         // quote parsed argument, so it has the same value when it's parsed again
         function quote_argument(arg, quote) {
             if (settings.processArguments && term.settings().processArguments) {
-                // parser drops the escaped quote that is after escaped backslash
-                return JSON.stringify(arg).replace(/\\\\\\"(?!$)/g, '\\\\\\u0022');
+                return JSON.stringify(arg);
             }
             if (quote === '"') {
                 arg = arg.replace(/([" ])/g, '\\$1');

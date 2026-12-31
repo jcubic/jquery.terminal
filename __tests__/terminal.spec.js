@@ -511,6 +511,14 @@ describe('Terminal utils', function() {
             expect(args(String.raw`echo "a\\'b"`)).toEqual([String.raw`a\'b`]);
             expect(args(String.raw`echo "a\\\'b"`)).toEqual([String.raw`a\'b`]);
         });
+        it('should keep escaped quote after escaped backslash', function() {
+            var args = function(input) {
+                return jQuery.terminal.parse_command(input).args;
+            };
+            expect(args(String.raw`echo "a\\\"b" x`)).toEqual([String.raw`a\"b`, 'x']);
+            expect(args(String.raw`echo "\\\""`)).toEqual([String.raw`\"`]);
+            expect(args(String.raw`echo "a\\" 'b\\'`)).toEqual(['a\\', 'b\\']);
+        });
     });
     describe('xml formatting', function() {
         let term;

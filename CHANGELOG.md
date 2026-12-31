@@ -10,6 +10,7 @@
 * fix restoring the terminal view when closing `less` with CTRL+D or `Terminal::pop()`
 * fix alignment of columns with wide characters in `$.terminal.columns()` and when echoing an array
 * fix quoted arguments with parentheses, quotes and backslashes in piped commands (`echo "(foo)" | bar`) when using the `pipe` option
+* fix escaped quote after an escaped backslash inside double quotes (`"a\\\"b"`)
 
 ## 2.48.2
 ### Bugfix
