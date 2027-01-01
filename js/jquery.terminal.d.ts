@@ -248,6 +248,7 @@ declare namespace JQueryTerminal {
         raw?: boolean;
         allowedAttributes?: Array<RegExp | string>;
         tabindex?: number;
+        inputMode?: null | string;
         exceptionHandler?: null | ExceptionHandler;
         pauseEvents?: boolean;
         softPause?: boolean;
@@ -703,6 +704,7 @@ type CmdOptions = {
     keypress?: JQueryTerminal.KeyEventHandler<Cmd>;
     keydown?: JQueryTerminal.KeyEventHandler<Cmd>;
     tabindex?: number;
+    inputMode?: null | string;
     mobileDelete?: boolean;
 }
 
@@ -710,7 +712,7 @@ type CmdOption = "mask" | "caseSensitiveSearch" | "historySize" | "prompt" | "en
     "history" | "tabs" | "onPositionChange" | "clickTimeout" | "holdTimeout" | "onPaste" |
     "holdRepeatTimeout" | "repeatTimeoutKeys" | "width" | "historyFilter" | "commands" |
     "charWidth" | "onCommandChange" | "name" | "keypress" | "keydown" | "mobileDelete" |
-    "mobileIgnoreAutoSpace" | "tabindex";
+    "mobileIgnoreAutoSpace" | "tabindex" | "inputMode";
 
 // we copy methods from jQuery to overwrite it
 // see: https://github.com/Microsoft/TypeScript/issues/978

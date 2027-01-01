@@ -488,7 +488,8 @@ $.terminal.defaults.formatters.push(red);
         externalPause: false,
         linksNoFollow: true,
         scrollBottomOffset: 40,
-        mobileIgnoreAutoSpace: [',', '.']
+        mobileIgnoreAutoSpace: [',', '.'],
+        inputMode: 'email'
     });
     // -------------------------------------------------------------------------
     // :: strings
@@ -1097,6 +1098,7 @@ $.terminal.defaults.formatters.push(red);
     test_type<string>(cmd.option("mask"));
     test_type<Cmd>(cmd.option("mobileIgnoreAutoSpace", [","]));
     test_type<Cmd>(cmd.option("tabindex", 2));
+    test_type<Cmd>(cmd.option("inputMode", "email"));
     // -------------------------------------------------------------------------
     // :: name
     // -------------------------------------------------------------------------

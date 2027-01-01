@@ -2360,6 +2360,7 @@
             mobileIgnoreAutoSpace: [',', '.', ')'],
             repeatTimeoutKeys: [],
             tabindex: 1,
+            inputMode: null,
             tabs: 4
         }
     };
@@ -2494,6 +2495,11 @@
             })();
             clip.val(' ');
         }
+        // change the type of the virtual keyboard, e.g. 'email', 'numeric' or 'url'
+        function update_input_mode() {
+            clip.$node.attr('inputmode', settings.inputMode || null);
+        }
+        update_input_mode();
         if (settings.width) {
             self.width(settings.width);
         }
@@ -4005,6 +4011,9 @@
                     return settings[name];
                 } else {
                     settings[name] = value;
+                    if (name === 'inputMode') {
+                        update_input_mode();
+                    }
                 }
                 return self;
             },
@@ -7930,6 +7939,7 @@
         checkArity: true,
         raw: false, // { prompt, echo }
         tabindex: 1,
+        inputMode: null,
         invokeMethods: false,
         exceptionHandler: null,
         pauseEvents: true,
@@ -12369,6 +12379,9 @@
                     } else if (typeof object_or_name === 'object') {
                         $.each(object_or_name, function(key, value) {
                             settings[key] = value;
+                            if (key === 'inputMode') {
+                                command_line.option(key, value);
+                            }
                         });
                         // most of the options change how the lines are
                         // rendered and options are not changed often
@@ -12379,6 +12392,8 @@
                     self.clear_cache();
                     if (object_or_name.match(/^num(Chars|Rows)$/)) {
                         redraw();
+                    } else if (object_or_name === 'inputMode') {
+                        command_line.option(object_or_name, value);
                     }
                 }
                 return self;
@@ -12979,6 +12994,7 @@
             // CREATE COMMAND LINE
             command_line = $('<div/>').appendTo(wrapper).cmd({
                 tabindex: settings.tabindex,
+                inputMode: settings.inputMode,
                 raw: raw('prompt'),
                 inputStyle: settings.inputStyle,
                 mobileDelete: settings.mobileDelete,
