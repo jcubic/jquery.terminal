@@ -1050,170 +1050,136 @@
 
             49: 'transparent' // default background
         };
+        function set_code(num, state) {
+            switch (num) {
+                case 0:
+                    Object.keys(state).forEach(function(key) {
+                        delete state[key];
+                    });
+                    break;
+                case 1:
+                    state.bold = true;
+                    state.faited = false;
+                    break;
+                case 2:
+                    state.faited = true;
+                    state.bold = false;
+                    break;
+                case 3:
+                    state.italic = true;
+                    break;
+                case 4:
+                    state.underline = true;
+                    break;
+                case 5:
+                    state.blink = true;
+                    break;
+                case 7:
+                    state.reverse = true;
+                    break;
+                case 9:
+                    state.strike = true;
+                    break;
+                case 22:
+                    state.bold = false;
+                    state.faited = false;
+                    break;
+                case 23:
+                    state.italic = false;
+                    break;
+                case 24:
+                    state.underline = false;
+                    break;
+                case 25:
+                    state.blink = false;
+                    break;
+                case 27:
+                    state.reverse = false;
+                    break;
+                case 29:
+                    state.strike = false;
+                    break;
+                default:
+                    var bright = $.terminal.ansi_colors.bold;
+                    if (num in color_list) {
+                        state.color = color_list[num];
+                    } else if (num in background_list) {
+                        state.background = background_list[num];
+                    } else if (num >= 90 && num <= 97) {
+                        state.color = bright[color_list[num - 60]];
+                    } else if (num >= 100 && num <= 107) {
+                        state.background = bright[background_list[num - 60]];
+                    }
+            }
+        }
+        // -------------------------------------------------------------------------------
+        // :: 8bit color (5;N) or true color (2;R;G;B) after code 38 or 48
+        // -------------------------------------------------------------------------------
+        function extended_color(controls) {
+            if (controls[0] === 5) {
+                return $.terminal.ansi_colors.palette[controls[1]];
+            }
+            return '#' + controls.slice(1).map(function(num) {
+                return ('0' + num.toString(16)).slice(-2);
+            }).join('');
+        }
+        // -------------------------------------------------------------------------------
         function format_ansi(controls, state, ansi_art) {
-            var num;
-            var styles = [];
-            var output_color;
-            var output_background;
-            var _process_true_color = -1;
-            var _ex_color = false;
-            var _ex_background = false;
-            var _process_8bit = false;
-            var palette = $.terminal.ansi_colors.palette;
-            function set_styles(num) {
-                switch (num) {
-                    case 0:
-                        Object.keys(state).forEach(function(key) {
-                            delete state[key];
-                        });
-                        state.blink = false;
-                        state.bold = false;
-                        state.faited = false;
-                        break;
-                    case 1:
-                        styles.push('b');
-                        state.bold = true;
-                        state.faited = false;
-                        break;
-                    case 4:
-                        styles.push('u');
-                        break;
-                    case 3:
-                        styles.push('i');
-                        break;
-                    case 5:
-                        if (_ex_color || _ex_background) {
-                            _process_8bit = true;
-                        } else {
-                            state.blink = true;
-                        }
-                        break;
-                    case 38:
-                        _ex_color = true;
-                        break;
-                    case 48:
-                        _ex_background = true;
-                        break;
-                    case 2:
-                        if (_ex_color || _ex_background) {
-                            _process_true_color = 0;
-                        } else {
-                            state.faited = true;
-                            state.bold = false;
-                        }
-                        break;
-                    case 7:
-                        state.reverse = true;
-                        break;
-                    default:
-                        if (color_list[num]) {
-                            output_color = color_list[num];
-                        }
-                        if (background_list[num]) {
-                            output_background = background_list[num];
-                        }
-                }
-            }
-            // -----------------------------------------------------------------
-            function process_true_color() {
-                if (_ex_color) {
-                    if (!output_color) {
-                        output_color = '#';
+            for (var i = 0; i < controls.length; ++i) {
+                var num = controls[i];
+                if (num === 38 || num === 48) {
+                    var size = {5: 2, 2: 4}[controls[i + 1]] || 0;
+                    if (size && i + size < controls.length) {
+                        var key = num === 38 ? 'color' : 'background';
+                        var value = extended_color(controls.slice(i + 1, i + size + 1));
+                        state[key] = value || state[key];
                     }
-                    if (output_color.length < 7) {
-                        output_color += ('0' + num.toString(16)).slice(-2);
-                    }
-                }
-                if (_ex_background) {
-                    if (!output_background) {
-                        output_background = '#';
-                    }
-                    if (output_background.length < 7) {
-                        output_background += ('0' + num.toString(16)).slice(-2);
-                    }
-                }
-                if (_process_true_color === 2) {
-                    _process_true_color = -1;
+                    i += size;
                 } else {
-                    _process_true_color++;
+                    set_code(num, state);
                 }
             }
-            // -----------------------------------------------------------------
-            function should__process_8bit() {
-                return _process_8bit && ((_ex_background && !output_background) ||
-                                        (_ex_color && !output_color));
-            }
-            // -----------------------------------------------------------------
-            function process_8bit() {
-                if (_ex_color && palette[num] && !output_color) {
-                    output_color = palette[num];
-                }
-                if (_ex_background && palette[num] && !output_background) {
-                    output_background = palette[num];
-                }
-                _process_8bit = false;
-            }
-            // -----------------------------------------------------------------
-            for (var i in controls) {
-                if (controls.hasOwnProperty(i)) {
-                    num = parseInt(controls[i], 10);
-                    if (_process_true_color > -1) {
-                        process_true_color();
-                    } else if (should__process_8bit()) {
-                        process_8bit();
-                    } else {
-                        set_styles(num);
-                    }
-                }
-            }
+            var color = state.color || 'white';
+            var background = state.background;
             if (state.reverse) {
-                if (output_color || output_background) {
-                    var tmp = output_background;
-                    output_background = output_color;
-                    output_color = tmp;
-                } else {
-                    output_color = 'black';
-                    output_background = 'white';
+                // default colors are reversed to black on white
+                background = color === 'inherit' ? 'white' : color;
+                color = state.background || 'black';
+                if (color === 'transparent') {
+                    color = 'black';
                 }
             }
-            output_color = output_color || state.color;
-            output_background = output_background || state.background;
-            var colors, color, background;
+            var colors = $.terminal.ansi_colors.normal;
+            // background is not changed by bold flag
+            var background_colors = colors;
             if (state.bold) {
                 colors = $.terminal.ansi_colors.bold;
             } else if (state.faited) {
                 colors = $.terminal.ansi_colors.faited;
-            } else {
-                colors = $.terminal.ansi_colors.normal;
             }
-            if (typeof output_color !== 'undefined') {
-                if (output_color.match(/^#/)) {
-                    color = output_color;
-                } else if (output_color === 'inherit') {
-                    color = output_color;
-                } else {
-                    color = colors[output_color];
-                }
-                state.color = output_color;
-            } else {
-                color = colors['white'];
+            if (state.blink && ansi_art) {
+                background = background || 'black';
+                background_colors = $.terminal.ansi_colors.bold;
             }
-            if (typeof output_background !== 'undefined') {
-                if (output_background.match(/^#/)) { // already 8bit color #460
-                    background = output_background;
-                } else if (output_background === 'transparent') {
-                    background = output_background;
-                } else if (state.blink && ansi_art) {
-                    background = $.terminal.ansi_colors.bold[output_background];
-                } else {
-                    // background is not changed by bold flag
-                    background = $.terminal.ansi_colors.normal[output_background];
-                }
-                state.background = output_background;
-            } else if (state.blink && ansi_art) {
-                background = $.terminal.ansi_colors.bold['black'];
+            var styles = '';
+            if (state.bold) {
+                styles += 'b';
             }
-            var ret = [styles.join(''), color, background];
+            if (state.italic) {
+                styles += 'i';
+            }
+            if (state.underline) {
+                styles += 'u';
+            }
+            if (state.strike) {
+                styles += 's';
+            }
+            // 8bit and true colors are not in the lists, they are used as is #460
+            var ret = [
+                styles,
+                colors[color] || color,
+                background_colors[background] || background
+            ];
             if (state.blink && !ansi_art) {
                 ret.push('terminal-blink');
             }

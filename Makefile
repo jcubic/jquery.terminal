@@ -1,4 +1,4 @@
-VERSION=2.48.1
+VERSION=2.48.2
 SED=sed
 CD=cd
 NPM=npm

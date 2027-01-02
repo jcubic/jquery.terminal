@@ -270,6 +270,7 @@ require('../js/jquery.terminal-src')(global.$);
 require('../js/unix_formatting')(global.$);
 require('../js/xml_formatting')(global.$);
 require('../js/pipe')(global.$);
+const ascii_table = require('../js/ascii_table');
 require('../js/autocomplete_menu')(global.$);
 require('../js/less')(global.$);
 
@@ -502,6 +503,22 @@ describe('Terminal utils', function() {
                 expect(cmd).toMatchSnapshot();
             });
         });
+        it('should handle escaped backslash before a quote in double quotes', function() {
+            var args = function(input) {
+                return jQuery.terminal.parse_command(input).args;
+            };
+            expect(args(String.raw`echo "it\'s" x`)).toEqual(["it's", 'x']);
+            expect(args(String.raw`echo "a\\'b"`)).toEqual([String.raw`a\'b`]);
+            expect(args(String.raw`echo "a\\\'b"`)).toEqual([String.raw`a\'b`]);
+        });
+        it('should keep escaped quote after escaped backslash', function() {
+            var args = function(input) {
+                return jQuery.terminal.parse_command(input).args;
+            };
+            expect(args(String.raw`echo "a\\\"b" x`)).toEqual([String.raw`a\"b`, 'x']);
+            expect(args(String.raw`echo "\\\""`)).toEqual([String.raw`\"`]);
+            expect(args(String.raw`echo "a\\" 'b\\'`)).toEqual(['a\\', 'b\\']);
+        });
     });
     describe('xml formatting', function() {
         let term;
@@ -635,6 +652,28 @@ describe('Terminal utils', function() {
             var input = 'foo bar';
             var output = $.terminal.from_ansi(input);
             expect(output).toEqual(input);
+        });
+        it('should keep styles and colors until they are changed', function() {
+            [
+                ['\x1b[4m\x1b[31mfoo\x1b[1mbar\x1b[0mbaz', '[[u;#A00;]foo][[bu;#F55;]bar]baz'],
+                ['\x1b[41m\x1b[7mfoo\x1b[32mbar', '[[;#A00;#AAA]foo][[;#A00;#008400]bar]'],
+                ['\x1b[31;38;5;12mfoo\x1b[48;5;12;42mbar', '[[;#5555FF;]foo][[;#5555FF;#008400]bar]']
+            ].forEach(function([input, output]) {
+                expect($.terminal.from_ansi(input)).toEqual(output);
+            });
+        });
+        it('should turn off single styles', function() {
+            [
+                ['\x1b[1;4;31mfoo\x1b[22mbar\x1b[24mbaz', '[[bu;#F55;]foo][[u;#A00;]bar][[;#A00;]baz]'],
+                ['\x1b[3;9;32mfoo\x1b[23mbar\x1b[29mbaz', '[[is;#008400;]foo][[s;#008400;]bar][[;#008400;]baz]'],
+                ['\x1b[31;7mfoo\x1b[27mbar', '[[;#000;#A00]foo][[;#A00;]bar]'],
+                ['\x1b[31;5mfoo\x1b[25mbar', '[[;#A00;;terminal-blink]foo][[;#A00;]bar]']
+            ].forEach(function([input, output]) {
+                expect($.terminal.from_ansi(input)).toEqual(output);
+            });
+        });
+        it('should render bright colors', function() {
+            expect($.terminal.from_ansi('\x1b[90mfoo\x1b[97;104mbar')).toEqual('[[;#555;]foo][[;#FFF;#55F]bar]');
         });
         it('should format plots with moving cursors', function() {
             return Promise.all(['ervy-plot.ans', 'neofetch.ans', 'dialog.ans'].map(file => {
@@ -2282,6 +2321,14 @@ describe('Terminal utils', function() {
             ]);
         });
         expect($.terminal.columns(input, 5)).toEqual(input.join('\n'));
+        it('should align columns with wide characters', function() {
+            var input = ['日本語', 'abc', 'x', '[[;red;]한국]', 'foo', 'y'];
+            // each column is 10 characters wide: longest item (6) + 4 spaces
+            expect($.terminal.columns(input, 40)).toEqual([
+                '日本語    abc       x',
+                '[[;red;]한국]      foo       y'
+            ].join('\n'));
+        });
     });
     describe('$.terminal.formatter', function() {
         var t = $.terminal.formatter;
@@ -2672,6 +2719,188 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should count nested less views', function() {
+            expect(term.less_level()).toEqual(0);
+            term.less(big_text);
+            expect(term.less_level()).toEqual(1);
+            term.less(['foo', 'bar']);
+            expect(term.less_level()).toEqual(2);
+            key('q');
+            expect(term.less_level()).toEqual(1);
+            key('q');
+            expect(term.less_level()).toEqual(0);
+        });
+        it('should count less views separately for each terminal', function() {
+            var other = $('<div/>').terminal($.noop, {
+                greetings: false,
+                numChars: cols,
+                numRows: rows
+            });
+            term.less(big_text);
+            term.less(big_text);
+            expect(term.less_level()).toEqual(2);
+            expect(other.less_level()).toEqual(0);
+            other.less(big_text);
+            expect(term.less_level()).toEqual(2);
+            expect(other.less_level()).toEqual(1);
+            expect($(term[0]).less_level()).toEqual(2);
+            term.pop();
+            expect(term.less_level()).toEqual(1);
+            expect(other.less_level()).toEqual(1);
+            other.pop();
+            expect(term.less_level()).toEqual(1);
+            expect(other.less_level()).toEqual(0);
+            other.destroy();
+        });
+        it('should update the count when less is closed with CTRL+D', function() {
+            term.less(big_text);
+            expect(term.less_level()).toEqual(1);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect(term.less_level()).toEqual(0);
+        });
+        it('should restore the view and update the count of nested less', function() {
+            term.echo('foo bar');
+            var output = term.get_output();
+            [
+                function() { key('q'); },
+                function() { shortcut(true, false, false, 'd'); },
+                function() { term.pop(); }
+            ].forEach(function(close) {
+                var levels = [];
+                function record_level() {
+                    levels.push(term.less_level());
+                }
+                term.less(big_text, { onExit: record_level });
+                var outer = term.get_output();
+                term.less(['foo', 'bar'], { onExit: record_level });
+                close();
+                expect(term.less_level()).toEqual(1);
+                expect(term.level()).toEqual(2);
+                expect(term.get_output()).toEqual(outer);
+                close();
+                expect(term.less_level()).toEqual(0);
+                expect(term.level()).toEqual(1);
+                expect(term.get_output()).toEqual(output);
+                expect(term.hasClass('terminal-less')).toEqual(false);
+                expect(levels).toEqual([1, 0]);
+            });
+        });
+        it('should update the count when onExit throws', function() {
+            var exception = jest.fn();
+            term.settings().exceptionHandler = exception;
+            term.less(big_text, {
+                onExit: function() {
+                    throw new Error('less exit');
+                }
+            });
+            key('q');
+            expect(exception).toHaveBeenCalledTimes(1);
+            expect(term.level()).toEqual(1);
+            expect(term.less_level()).toEqual(0);
+            expect(term.hasClass('terminal-less')).toEqual(false);
+        });
+        it('should count less opened from onExit', function() {
+            term.echo('foo bar');
+            var output = term.get_output();
+            term.less(big_text, {
+                onExit: function() {
+                    term.less(['foo', 'bar']);
+                }
+            });
+            key('q');
+            expect(term.less_level()).toEqual(1);
+            expect(term.level()).toEqual(2);
+            expect(term.hasClass('terminal-less')).toEqual(true);
+            key('q');
+            expect(term.less_level()).toEqual(0);
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toEqual(output);
+        });
+        it('should load and count less views without WeakMap', function() {
+            var { less, less_level } = $.fn;
+            var descriptor = Object.getOwnPropertyDescriptor(global, 'WeakMap');
+            delete global.WeakMap;
+            try {
+                expect(typeof WeakMap).toEqual('undefined');
+                jest.isolateModules(function() {
+                    require('../js/less')(window, $);
+                });
+                expect($.fn.less).not.toBe(less);
+                // terminal instance has its own copy of the methods from $.fn
+                var other = $('<div/>').terminal($.noop, {
+                    greetings: false,
+                    numChars: cols,
+                    numRows: rows
+                });
+                other.less(big_text);
+                other.less(['foo', 'bar']);
+                expect(other.less_level()).toEqual(2);
+                expect(term.less_level()).toEqual(0);
+                other.pop();
+                expect(other.less_level()).toEqual(1);
+                other.pop();
+                expect(other.less_level()).toEqual(0);
+                expect(other.level()).toEqual(1);
+                other.destroy();
+            } finally {
+                Object.defineProperty(global, 'WeakMap', descriptor);
+                Object.assign($.fn, { less, less_level });
+            }
+        });
+        it('should restore the view on CTRL+D', function() {
+            var onExit = jest.fn();
+            term.echo('foo bar');
+            term.echo('lorem ipsum');
+            var output = term.get_output();
+            var prompt = term.get_prompt();
+            term.less(big_text, { onExit });
+            expect(term.hasClass('terminal-less')).toEqual(true);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toEqual(output);
+            expect(term.get_prompt()).toEqual(prompt);
+            expect(term.hasClass('terminal-less')).toEqual(false);
+            expect(term.find('.terminal-output')[0].style.height).toEqual('');
+            expect(onExit).toHaveBeenCalledTimes(1);
+        });
+        it('should restore nested interpreter on CTRL+D', function() {
+            var onExit = jest.fn();
+            term.push($.noop, { prompt: 'nested> ' });
+            term.echo('nested output');
+            var output = term.get_output();
+            term.less(big_text, { onExit });
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(2);
+            expect(term.get_output()).toEqual(output);
+            expect(term.get_prompt()).toEqual('nested> ');
+            // next shortcut should use default behavior
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toMatch('nested output');
+            expect(onExit).toHaveBeenCalledTimes(1);
+        });
+        it('should restore the view on Terminal::pop()', function() {
+            var onExit = jest.fn();
+            term.echo('foo bar');
+            var output = term.get_output();
+            term.less(big_text, { onExit });
+            term.pop();
+            expect(term.level()).toEqual(1);
+            expect(term.get_output()).toEqual(output);
+            expect(term.hasClass('terminal-less')).toEqual(false);
+            expect(onExit).toHaveBeenCalledTimes(1);
+        });
+        it('should not exit on CTRL+D when search is not empty', function() {
+            term.less(big_text);
+            key('/');
+            type('foo');
+            term.cmd().position(0);
+            shortcut(true, false, false, 'd');
+            expect(term.level()).toEqual(2);
+            expect(term.get_prompt()).toEqual('/');
+            expect(term.get_command()).toEqual('oo');
+        });
         it('should split image', async function() {
             var t = term;
             t.settings().numRows = 50;
@@ -2992,6 +3221,43 @@ describe('Terminal utils', function() {
                 });
             });
         });
+        describe('quoted arguments before a pipe', function() {
+            async function piped_args(command, options) {
+                var fn = jest.fn();
+                var term = $('<div/>').terminal({
+                    foo: function(...args) {
+                        fn(...args);
+                    },
+                    bar: function() { }
+                }, $.extend({
+                    pipe: true,
+                    checkArity: false
+                }, options));
+                await term.exec(command);
+                term.destroy();
+                return fn.mock.calls;
+            }
+            it('should keep parentheses and quotes', async function() {
+                expect(await piped_args('foo "(x)" | bar')).toEqual([['(x)']]);
+                expect(await piped_args(`foo 'say "hi"' | bar`)).toEqual([['say "hi"']]);
+                expect(await piped_args(`foo "it's" | bar`)).toEqual([["it's"]]);
+            });
+            it('should keep backslashes', async function() {
+                expect(await piped_args(String.raw`foo "C:\\temp" | bar`)).toEqual([
+                    [String.raw`C:\temp`]
+                ]);
+                expect(await piped_args(String.raw`foo '\\"' | bar`)).toEqual([[String.raw`\"`]]);
+                expect(await piped_args(String.raw`foo "\\\\" | bar`)).toEqual([['\\\\']]);
+            });
+            it('should keep control characters', async function() {
+                expect(await piped_args(String.raw`foo "a\tb\n" | bar`)).toEqual([['a\tb\n']]);
+            });
+            it('should keep spaces when arguments are not processed', async function() {
+                var options = {processArguments: false};
+                expect(await piped_args(`foo 'a b' | bar`, options)).toEqual([['a b']]);
+                expect(await piped_args(`foo "a b" | bar`, options)).toEqual([['a b']]);
+            });
+        });
         describe('redirects', function() {
             var commands = {
                 async_output: function(x) {
@@ -3178,6 +3444,40 @@ describe('Terminal utils', function() {
     });
 });
 describe('extensions', function() {
+    describe('ascii_table', function() {
+        it('should return an empty string for an empty table', function() {
+            expect(ascii_table([])).toEqual('');
+        });
+        it('should separate the header and pad shorter cells', function() {
+            var table = ascii_table([['name', 'note'], ['bob', 'hi']], true);
+            expect(table).toEqual([
+                '+------+------+',
+                '| name | note |',
+                '+------+------+',
+                '| bob  | hi   |',
+                '+------+------+'
+            ].join('\n'));
+        });
+        it('should align wide characters and escape ampersands without a header', function() {
+            var table = ascii_table([['界'], ['&']], false);
+            expect(table).toEqual([
+                '+----+',
+                '| 界 |',
+                '| &amp;  |',
+                '+----+'
+            ].join('\n'));
+        });
+        it('should handle CRLF newlines inside cells', function() {
+            var table = ascii_table([['a'], ['foo\r\nbar']]);
+            expect(table).toEqual([
+                '+-----+',
+                '| a   |',
+                '| foo |',
+                '| bar |',
+                '+-----+'
+            ].join('\n'));
+        });
+    });
     describe('echo_newline', function() {
         var term = $('<div/>').terminal($.noop, {
             numChars: 100
@@ -3310,6 +3610,24 @@ describe('extensions', function() {
             });
             const node = term.find(`[data-index='${term.last_index()}']`).get(0);
             expect(node.style.color).toEqual("red");
+        });
+        it('should finalize mounted partial output on import and resize', function() {
+            var mounted = [];
+            var element = term[0];
+            var getClientRects = element.getClientRects;
+            element.getClientRects = () => [{}];
+            function finalize(node) {
+                mounted.push($.contains(element, node[0]));
+            }
+            try {
+                term.echo('partial', {newline: false, finalize});
+                term.import_view(term.export_view());
+                term.resize();
+                term.echo(' line', {finalize});
+                expect(mounted).toEqual([true, true, true, true]);
+            } finally {
+                element.getClientRects = getClientRects;
+            }
         });
         it('should print multiple !flush && !newline', function() {
             term.echo('foo, ', {newline: false, flush: false});
@@ -3717,6 +4035,18 @@ describe('Terminal plugin', function() {
                     prompt: prompt
                 });
                 expect(term.get_prompt()).toEqual(prompt);
+            });
+            it('should add class to the empty prompt span', () => {
+                var term = $('<div/>').terminal($.noop, {
+                    prompt: ''
+                });
+                var prompt = term.find('.cmd-prompt');
+                expect(prompt.find('.empty-span').length).toBe(1);
+                term.set_prompt('> ');
+                expect(prompt.find('.empty-span').length).toBe(0);
+                term.set_prompt('');
+                expect(prompt.find('.empty-span').length).toBe(1);
+                term.destroy();
             });
             it('should render function that return string', () => {
                 var term = $('<div/>').terminal($.noop, {

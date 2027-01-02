@@ -3940,7 +3940,7 @@
                             var self = $(this);
                             var len = strlen(self.text());
                             if (len === 0) {
-                                self.css('width', 1);
+                                self.css('width', 1).addClass('empty-span');
                             } else {
                                 self.css('width', len + 'ch');
                             }
@@ -6827,9 +6827,8 @@
             for (var i = 0, len = array.length; i < len; i += column_limit) {
                 var line = array.slice(i, i + column_limit);
                 var last = line.pop();
-                lines.push(line.reduce(function(acc, string) {
-                    var stripped = $.terminal.strip(string);
-                    var pad = new Array(length - stripped.length + 1).join(' ');
+                lines.push(line.reduce(function(acc, string, j) {
+                    var pad = new Array(length - lengths[i + j] + 1).join(' ');
                     acc.push(string + pad);
                     return acc;
                 }, []).join('') + last);
@@ -6885,13 +6884,16 @@
                             return '';
                         }
                         var quote = string[0];
-                        var re = new RegExp("(\\\\\\\\(?:\\\\\\\\)*)" + quote, "g");
+                        var re = new RegExp("((?:^|[^\\\\])(?:\\\\\\\\)+)" + quote, "g");
                         string = string.replace(re, '$1').replace(/^[`'"]|[`'"]$/g, '');
                         if (quote === "'") {
                             string = string.replace(/"/g, '\\"');
                         }
                         if (quote === '"') {
-                            string = string.replace(/\\'/g, "'");
+                            // JSON.parse doesn't know \', keep escaped backslashes
+                            string = string.replace(/\\([\\'])/g, function(m, chr) {
+                                return chr === "'" ? chr : m;
+                            });
                         }
                     }
                     string = '"' + string + '"';
@@ -8185,7 +8187,7 @@
         }
         // ---------------------------------------------------------------------
         function get_node(index) {
-            return output.find('[data-index=' + index + ']');
+            return output.find('[data-index="' + index + '"]');
         }
         // ---------------------------------------------------------------------
         // :: test if object can be rendered
@@ -9112,10 +9114,10 @@
                 unpromise(lines.render(self.rows(), function(lines_to_show) {
                     return lines_to_show.map(process_line);
                 }), function() {
-                    self.flush(options);
                     if (!options.update) {
                         command_line.before(detached_output); // reinsert output
                     }
+                    self.flush(options);
                     fire_event('onAfterRedraw');
                 });
             } catch (e) {
@@ -11471,6 +11473,8 @@
                                     var node = get_node(data.index);
                                     if (node.html() !== wrapper.html()) {
                                         node.replaceWith(wrapper);
+                                    } else {
+                                        wrapper = node;
                                     }
                                 } else {
                                     wrapper.appendTo(output);

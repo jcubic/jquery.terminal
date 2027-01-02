@@ -1,3 +1,18 @@
+## 2.49.0
+### Features
+* add `less_level` terminal method (in less extension) that returns the current level of nested less [#989](https://github.com/jcubic/jquery.terminal/issues/989)
+### Bugfix
+* fix slow inline style changes on the whole page in Chrome caused by `:has()` selector on the `style` attribute in CSS
+* fix exception when parsing a command with an escaped backslash before a quote inside double quotes (`"a\\'b"`)
+* fix losing underline, italic and bold on the next ANSI escape code, fix reverse together with colors and add missing codes: bright colors (`90-97`, `100-107`), strike (`9`) and turning off single styles (`22-29`)
+* fix slow `Terminal::refresh()` and `Terminal::resize()` when there are a lot of lines on the terminal
+* fix `undefined` in `ascii_table` cells that contain CRLF newlines
+* fix restoring the terminal view when closing `less` with CTRL+D or `Terminal::pop()`
+* fix alignment of columns with wide characters in `$.terminal.columns()` and when echoing an array
+* fix quoted arguments with parentheses, quotes and backslashes in piped commands (`echo "(foo)" | bar`) when using the `pipe` option
+* fix escaped quote after an escaped backslash inside double quotes (`"a\\\"b"`)
+* fix exception when opening an empty string in `less`
+
 ## 2.48.2
 ### Bugfix
 * fix duplicated output and misplaced command line on resize when echo use `raw: true` [#1073](https://github.com/jcubic/jquery.terminal/issues/1073)
@@ -8,7 +23,7 @@
 * fix TypeScript types of terminal options (`maskChar`, `mobileIgnoreAutoSpace`, `scrollBottomOffset`, `execAnimationDelay`, `externalPause`, `linksNoFollow`), allow partial `strings` and add `mobileIgnoreAutoSpace` and `tabindex` to cmd options
 * fix unescape html entities when using wide characters
 * fix enabling the command line of a paused terminal when copying text with contenteditable input
-* fix an exception when opening an empty string in `less`
+* fix `echo` finalizers receiving detached output nodes during import and refresh
 
 ## 2.48.1
 ### Bugfix
