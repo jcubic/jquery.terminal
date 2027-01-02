@@ -2712,6 +2712,13 @@ describe('Terminal utils', function() {
             key('q');
             expect(term.get_output()).toEqual(output);
         });
+        it('should display an empty string in less', function() {
+            var output = term.get_output();
+            term.less('');
+            expect(term.get_prompt()).toEqual('[[;;;cmd-inverted](END)]');
+            key('q');
+            expect(term.get_output()).toEqual(output);
+        });
         it('should count nested less views', function() {
             expect(term.less_level()).toEqual(0);
             term.less(big_text);
