@@ -8822,6 +8822,27 @@ describe('Terminal plugin', function() {
                 });
             });
         });
+        describe('inputMode', function() {
+            ['contenteditable', 'textarea'].forEach(function(inputStyle) {
+                it('should set and change input mode of ' + inputStyle, function() {
+                    var term = $('<div/>').appendTo('body').terminal($.noop, {
+                        greetings: false,
+                        inputStyle: inputStyle,
+                        inputMode: 'email'
+                    });
+                    var node = term.find('.cmd-editable, .cmd-clipboard');
+                    expect(node.length).toBe(1);
+                    expect(node.attr('inputmode')).toEqual('email');
+                    term.option('inputMode', 'url');
+                    expect(node.attr('inputmode')).toEqual('url');
+                    term.option({inputMode: 'numeric'});
+                    expect(node.attr('inputmode')).toEqual('numeric');
+                    term.option('inputMode', null);
+                    expect(node.attr('inputmode')).toBe(undefined);
+                    term.destroy().remove();
+                });
+            });
+        });
         describe('option', function() {
             var options = {
                 prompt: '$ ',
